@@ -92,8 +92,8 @@ test: $(TARGET)
 # найдёт единственный модуль «libkonda_std»). rm-строка сносит СТАРЫЕ
 # пер-модульные артефакты (файл.so/строки.so/хеш.so) — иначе сканер §35 подхватил
 # бы их тоже и получилось бы двойное связывание.
-STDLIB_ИСХ = stdlib/файл.конда stdlib/строки.конда stdlib/хеш.конда stdlib/поток.конда stdlib/версия.конда stdlib/срезы.конда stdlib/путь.конда stdlib/срезы.конда
-STDLIB_ШИМЫ = stdlib/конда_ио.h
+STDLIB_ИСХ = stdlib/файл.конда stdlib/строки.конда stdlib/хеш.конда stdlib/поток.конда stdlib/версия.конда stdlib/срезы.конда stdlib/путь.конда stdlib/ос.конда
+STDLIB_ШИМЫ = stdlib/конда_ио.h stdlib/конда_ос.h
 STDLIB_МАНИФЕСТ = stdlib/Konda.toml
 
 # Фронтенд «konda build» (сборка/вывод/сборка.elf) — Konda-бинарь, потребляющий
