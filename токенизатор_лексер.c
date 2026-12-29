@@ -235,6 +235,7 @@ static ТипТокена тип_оператора_по_срезу(const char *
             case '^': return ТОКЕН_СТРЕЛКА_ВВЕРХ;
             case '~': return ТОКЕН_ТИЛЬДА;
             case ':': return ТОКЕН_ДВОЕТОЧИЕ;  // §42: граница среза в «[…]»
+            case '?': if (длина == 1) return ТОКЕН_ВОПРОС; break;
             default: break;
         }
     }
