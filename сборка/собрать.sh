@@ -20,6 +20,6 @@ BIN="$ROOT/Собранное/ТранспиляторКонда"
 
 "$BIN" --библиотека --вывод="$ROOT/toml/вывод" "$ROOT/toml/toml.конда" >/dev/null
 "$BIN" --без-стандартной-библиотеки --имя=сборка --вывод="$HERE/вывод" \
-    "$HERE/сборка.конда" "$ROOT/stdlib/хеш.конда" "$ROOT/stdlib/строки.конда" >/dev/null
+    "$HERE/сборка.конда" "$HERE/шим.конда" "$ROOT/stdlib/хеш.конда" "$ROOT/stdlib/строки.конда" >/dev/null
 echo "Собран фронтенд: $HERE/вывод/сборка.elf"
 echo "Запуск: KONDA_TRANSPILER=<путь к ТранспиляторКонда> сборка.elf [Konda.toml]"

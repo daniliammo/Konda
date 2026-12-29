@@ -394,4 +394,35 @@ else
     echo "  пропуск: нет pkg-config"
 fi
 
+echo "== §143: konda build в релизе снимает символы по умолчанию; «символы = да» оставляет =="
+SDIR="$HERE/вывод/тест_стрип143"
+rm -rf "$SDIR" && mkdir -p "$SDIR"
+cat > "$SDIR/глав.конда" <<'KONDA'
+целое32 точка_входа(срез<символ*> аргументы) { вернуть 0 }
+KONDA
+cat > "$SDIR/Konda.toml" <<'TOML'
+[проект]
+имя = "стрип_тест"
+версия = 1.0.0
+
+[сборка]
+режим = "релиз"
+аллокатор = "libc"
+стдлиб = нет
+TOML
+( cd "$SDIR" && KONDA_TRANSPILER="$BIN" "$FRONT" >"$HERE/вывод/стрип143_1.log" 2>&1 ) \
+    || { cat "$HERE/вывод/стрип143_1.log" >&2; fail "§143: релизная сборка упала"; }
+if command -v readelf >/dev/null 2>&1; then
+    readelf -S "$SDIR/вывод/стрип_тест.elf" | grep -q '\.symtab' \
+        && fail "§143: релизная сборка konda build должна снимать .symtab по умолчанию"
+    cat >> "$SDIR/Konda.toml" <<'TOML'
+символы = да
+TOML
+    ( cd "$SDIR" && KONDA_TRANSPILER="$BIN" "$FRONT" >"$HERE/вывод/стрип143_2.log" 2>&1 ) \
+        || { cat "$HERE/вывод/стрип143_2.log" >&2; fail "§143: релизная сборка с символы = да упала"; }
+    readelf -S "$SDIR/вывод/стрип_тест.elf" | grep -q '\.symtab' \
+        || fail "§143: «символы = да» должно сохранять .symtab в релизе"
+fi
+echo "  ок: релизный strip по умолчанию и отключение через «символы = да»"
+
 echo "OK: все проверки konda build прошли"

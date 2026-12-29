@@ -143,7 +143,7 @@ int скомпилировать_си(const char *путь_си, const char *п�
     // 16 базовых + «-I каталог» (2) + по 2 на каждую .so (путь + -rpath) + NULL.
     // +1 «-pthread», +1 jemalloc, +3 символы (-rdynamic/-funwind-tables/-g),
     // +5 hardening (-Wl,-z,relro/now/noexecstack + stack-clash/protector-strong).
-    size_t макс_арг = 25 + 2 * число_so + 5 + 1 /* --embed-dir */
+    size_t макс_арг = 26 + 2 * число_so + 5 + 1 /* --embed-dir */
                       + 6 /* -Werror + пять -Wno-… (защита clean-билда) */
                       + 1 /* -march=<...> (целевой ISA-уровень) */
                       + (флаги_си ? флаги_си->число_cflags + флаги_си->число_libs : 0);
@@ -251,6 +251,14 @@ int скомпилировать_си(const char *путь_си, const char *п�
 #endif
         argv[n++] = "-funwind-tables";
         if (релиз) argv[n++] = "-g";
+    } else if (релиз) {
+        // Релиз без символов: вырезаем .symtab/.strtab и отладку линковщиком.
+        // На ELF -Wl,-s сохраняет .dynsym (экспорт .so) и .note.konda (версия/iface).
+#if !defined(__APPLE__)
+        argv[n++] = "-Wl,-s";
+#else
+        argv[n++] = "-Wl,-x";
+#endif
     }
     if (библиотека) {
         // -fPIC — переносимо; форма разделяемой библиотеки различается:
