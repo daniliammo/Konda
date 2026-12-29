@@ -143,7 +143,7 @@ int скомпилировать_си(const char *путь_си, const char *п�
     // 16 базовых + «-I каталог» (2) + по 2 на каждую .so (путь + -rpath) + NULL.
     // +1 «-pthread», +1 jemalloc, +3 символы (-rdynamic/-funwind-tables/-g),
     // +5 hardening (-Wl,-z,relro/now/noexecstack + stack-clash/protector-strong).
-    size_t макс_арг = 26 + 2 * число_so + 5 + 1 /* --embed-dir */
+    size_t макс_арг = 32 + 2 * число_so + 5 + 1 /* --embed-dir */
                       + 6 /* -Werror + пять -Wno-… (защита clean-билда) */
                       + 1 /* -march=<...> (целевой ISA-уровень) */
                       + (флаги_си ? флаги_си->число_cflags + флаги_си->число_libs : 0);
@@ -225,6 +225,14 @@ int скомпилировать_си(const char *путь_си, const char *п�
         // «-Wl,-z,now» → GOT разрешается при старте, ленивого разрешения нет,
         // так что оверхеда PLT нет никакого — только выгода от прямого вызова.
         argv[n++] = "-fno-plt";
+        // §144: вырезание мёртвых функций/данных на линковке (меньше размер и лучше i-cache).
+        argv[n++] = "-ffunction-sections";
+        argv[n++] = "-fdata-sections";
+#if !defined(__APPLE__)
+        argv[n++] = "-Wl,--gc-sections";
+#else
+        argv[n++] = "-Wl,-dead_strip";
+#endif
     } else {
         argv[n++] = "-O0";
         argv[n++] = "-g";
@@ -278,6 +286,8 @@ int скомпилировать_си(const char *путь_си, const char *п�
         }
 #else
         argv[n++] = "-shared";
+        // §144: внутри .so свои вызовы не идут через GOT и инлайнятся.
+        argv[n++] = "-fno-semantic-interposition";
         // SONAME = базовое имя .so. Без него потребитель, линкующийся ПО ПУТИ
         // (позиционный .so в argv), записал бы в NEEDED сам путь (напр.
         // абсолютный build-путь) → в другой ФС (образ ОС) загрузчик его не найдёт
@@ -417,6 +427,8 @@ static int добавить_общие_флаги(const char **argv, int n, int 
         argv[n++] = "-fwrapv";
         argv[n++] = "-fno-math-errno";
         argv[n++] = "-fno-plt";
+        argv[n++] = "-ffunction-sections";
+        argv[n++] = "-fdata-sections";
     } else {
         argv[n++] = "-O0";
         argv[n++] = "-g";
@@ -426,7 +438,12 @@ static int добавить_общие_флаги(const char **argv, int n, int 
         argv[n++] = "-funwind-tables";
         if (релиз) argv[n++] = "-g";
     }
-    if (библиотека) argv[n++] = "-fPIC";
+    if (библиотека) {
+        argv[n++] = "-fPIC";
+#if !defined(__APPLE__)
+        argv[n++] = "-fno-semantic-interposition";
+#endif
+    }
     if (потоки) argv[n++] = "-pthread";
     argv[n++] = "-flto";
     if (вкл_каталог && вкл_каталог[0]) {
@@ -524,7 +541,7 @@ int скомпилировать_раздельно(const char (*пути_c)[512
     }
 
     // ── LTO-линковка всех .o ────────────────────────────────────────────────
-    size_t макс = 30 + число_tu + 2 * число_so + 2
+    size_t макс = 38 + число_tu + 2 * число_so + 2
                   + (флаги_си ? флаги_си->число_cflags + флаги_си->число_libs : 0);
     const char **argv = calloc(макс, sizeof(*argv));
     char (*rpaths)[PATH_MAX + 32] = число_so ? calloc(число_so, sizeof(*rpaths)) : nullptr;
@@ -549,8 +566,25 @@ int скомпилировать_раздельно(const char (*пути_c)[512
 #if !defined(__APPLE__)
         if (!статический) argv[n++] = "-rdynamic";
 #endif
+    } else if (релиз) {
+#if !defined(__APPLE__)
+        argv[n++] = "-Wl,-s";
+#else
+        argv[n++] = "-Wl,-x";
+#endif
+    }
+    if (релиз) {
+#if !defined(__APPLE__)
+        argv[n++] = "-Wl,--gc-sections";
+#else
+        argv[n++] = "-Wl,-dead_strip";
+#endif
     }
     if (библиотека) {
+#if !defined(__APPLE__)
+        // §144: внутри .so свои вызовы не идут через GOT и инлайнятся.
+        argv[n++] = "-fno-semantic-interposition";
+#endif
 #if defined(__APPLE__)
         argv[n++] = "-dynamiclib";
         char *inst = calloc(1, PATH_MAX + 64);
